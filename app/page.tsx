@@ -179,6 +179,29 @@ export default function Home() {
     };
   }, []);
 
+  const uploadFile = async (file: File, type: "music" | "sheet-music") => {
+    const res = await fetch(
+      `api/s3-presigned-url?file=${file.name}&type=${type}`
+    );
+    const { presignedUrl } = await res.json();
+
+    console.log(`presignedUrl :`, presignedUrl);
+    try {
+      await fetch(presignedUrl, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+          "Allow-Control-Allow-Origin": "*",
+        },
+      });
+
+      console.log("File uploaded successfully!");
+    } catch (e) {
+      console.log(`e :`, e);
+    }
+  };
+
   return (
     <div className="flex">
       <div className="flex">
@@ -255,6 +278,25 @@ export default function Home() {
           <Button onClick={toggleFullscreen}>전체화면</Button>
         </div>
       </div>
+
+      {/* <input
+        type="file"
+        accept="audio/*"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          await uploadFile(file, "music");
+        }}
+      />
+      <input
+        type="file"
+        accept="application/pdf"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          await uploadFile(file, "sheet-music");
+        }}
+      /> */}
     </div>
   );
 }
