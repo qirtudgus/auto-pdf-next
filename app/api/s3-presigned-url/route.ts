@@ -27,16 +27,20 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const objectKey = `${email}/${type}/` + file;
+
   try {
     // Presigned URL 생성
     const command = new PutObjectCommand({
       Bucket: process.env.S3_BUCKET_NAME,
-      Key: `${email}/${type}/` + file,
+      Key: objectKey,
     });
 
     const url = await getSignedUrl(client, command, { expiresIn: 60 });
 
-    return NextResponse.json({ presignedUrl: url });
+    const objectUrl = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.S3_REGION}.amazonaws.com/${objectKey}`;
+
+    return NextResponse.json({ presignedUrl: url, objectUrl });
   } catch (error) {
     console.error("Error generating presigned URL:", error);
     return NextResponse.json(

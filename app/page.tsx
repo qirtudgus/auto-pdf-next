@@ -48,7 +48,13 @@ export default function Home() {
   // console.log(`pageDurations :`, pageDurations);
   const [secondsArray, setSecondsArray] = useState<number[]>([]);
   const [currentPdf, setCurrentPdf] = useState<string | undefined>(undefined);
+  const [currentPdfFile, setCurrentPdfFile] = useState<File | undefined>(
+    undefined
+  );
   const [currentMusic, setCurrentMusic] = useState<string | undefined>(
+    undefined
+  );
+  const [currentMusicFile, setCurrentMusicFile] = useState<File | undefined>(
     undefined
   );
 
@@ -103,29 +109,45 @@ export default function Home() {
   }: {
     playedSeconds: number;
   }) => {
-    // console.log(`playedSeconds :`, playedSeconds);
     setCurrentSecond(playedSeconds); // 초 단위로 반올림
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const title = prompt("저장할 악보명을 입력해주세요.");
 
-    const saveData = {
-      title: title,
-      pdf: currentPdf,
-      music: currentMusic,
-      pages: totalPage,
-      seconds: secondsArray,
-      pageDurations: pageDurations,
-    };
+    try {
+      if (
+        currentMusicFile === undefined ||
+        currentPdfFile === undefined ||
+        title === null
+      )
+        return;
 
-    const prevSavePdfs = localStorage.getItem(SAVE_PDFS);
-    if (prevSavePdfs) {
-      const prevSavePdfsArray = JSON.parse(prevSavePdfs);
-      prevSavePdfsArray.push(saveData);
-      localStorage.setItem(SAVE_PDFS, JSON.stringify(prevSavePdfsArray));
-    } else {
-      localStorage.setItem(SAVE_PDFS, JSON.stringify([saveData]));
+      const pdfUrl = await uploadFile(currentPdfFile, "sheet-music");
+      const mp3Url = await uploadFile(currentMusicFile, "music");
+
+      const saveData = {
+        title: title,
+        pdf: pdfUrl,
+        music: mp3Url,
+        pages: totalPage,
+        seconds: secondsArray,
+        pageDurations: pageDurations,
+      };
+
+      const prevSavePdfs = localStorage.getItem(SAVE_PDFS);
+      if (prevSavePdfs) {
+        const prevSavePdfsArray = JSON.parse(prevSavePdfs);
+        prevSavePdfsArray.push(saveData);
+        localStorage.setItem(SAVE_PDFS, JSON.stringify(prevSavePdfsArray));
+      } else {
+        localStorage.setItem(SAVE_PDFS, JSON.stringify([saveData]));
+      }
+    } catch (e) {
+      console.log(`e :`, e);
+    } finally {
+      setCurrentPdfFile(undefined);
+      setCurrentMusicFile(undefined);
     }
   };
 
@@ -147,6 +169,7 @@ export default function Home() {
 
       // 현재 PDF도 바꿔서 바로 보이게
       setCurrentPdf(base64String);
+      setCurrentPdfFile(file);
     };
 
     // 파일을 Base64로 읽음
@@ -166,8 +189,6 @@ export default function Home() {
     //F키 누르면 전체화면으로
     const handleKeyDown = (e: KeyboardEvent) => {
       // 스페이스바(code: "Space") 감지
-
-      console.log(`e.code :`, e.code);
       if (e.code === "Escape") {
         e.preventDefault();
         if (fullscreen) {
@@ -186,7 +207,7 @@ export default function Home() {
     const res = await fetch(
       `api/s3-presigned-url?file=${file.name}&type=${type}&email=${session?.user?.email}`
     );
-    const { presignedUrl } = await res.json();
+    const { presignedUrl, objectUrl } = await res.json();
 
     console.log(`presignedUrl :`, presignedUrl);
     try {
@@ -200,6 +221,8 @@ export default function Home() {
       });
 
       console.log("File uploaded successfully!");
+
+      return objectUrl;
     } catch (e) {
       console.log(`e :`, e);
     }
@@ -265,6 +288,7 @@ export default function Home() {
                   reader.onload = () => {
                     const base64String = reader.result as string;
                     setCurrentMusic(base64String);
+                    setCurrentMusicFile(file);
                   };
                   reader.readAsDataURL(file);
                 }}
