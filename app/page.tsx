@@ -13,6 +13,7 @@ import { Button } from "antd";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { PageDurations } from "./components/PageDurations";
 import { SavePdfList } from "./components/SavePdfList";
+import { useSession } from "next-auth/react";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -35,6 +36,8 @@ export interface SavePdf {
 }
 
 export default function Home() {
+  const { data: session } = useSession();
+
   const { height } = useWindowSize();
 
   const [totalPage, setTotalPage] = useState<number>(1);
@@ -181,7 +184,7 @@ export default function Home() {
 
   const uploadFile = async (file: File, type: "music" | "sheet-music") => {
     const res = await fetch(
-      `api/s3-presigned-url?file=${file.name}&type=${type}`
+      `api/s3-presigned-url?file=${file.name}&type=${type}&email=${session?.user?.email}`
     );
     const { presignedUrl } = await res.json();
 
@@ -204,6 +207,7 @@ export default function Home() {
 
   return (
     <div className="flex">
+      {session?.user?.name && <p>{session?.user?.name}님 안녕하세요</p>}
       <div className="flex">
         <div ref={containerRef}>
           {currentPdf ? (
@@ -279,7 +283,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* <input
+      <input
         type="file"
         accept="audio/*"
         onChange={async (e) => {
@@ -296,7 +300,7 @@ export default function Home() {
           if (!file) return;
           await uploadFile(file, "sheet-music");
         }}
-      /> */}
+      />
     </div>
   );
 }

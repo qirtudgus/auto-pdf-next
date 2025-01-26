@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
 
   const file = searchParams.get("file");
   const type = searchParams.get("type");
+  const email = searchParams.get("email");
 
   if (!file) {
     return NextResponse.json(
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     // Presigned URL 생성
     const command = new PutObjectCommand({
       Bucket: process.env.S3_BUCKET_NAME,
-      Key: `${type}/` + file,
+      Key: `${email}/${type}/` + file,
     });
 
     const url = await getSignedUrl(client, command, { expiresIn: 60 });
