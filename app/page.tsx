@@ -1,101 +1,260 @@
-import Image from "next/image";
+"use client";
+
+// import Image from "next/image";
+// import nekoPdf from "../public/neko.pdf";
+// import nekoMusic from "@/assets/neko.mp3";
+
+import { useState, useEffect, ChangeEvent, useRef } from "react";
+import { useWindowSize } from "react-use";
+import { Page, pdfjs, Document } from "react-pdf";
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
+import { Button } from "antd";
+import { MusicPlayer } from "./components/MusicPlayer";
+import { PageDurations } from "./components/PageDurations";
+import { SavePdfList } from "./components/SavePdfList";
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
+
+export const SAVE_PDFS = "savePdfs";
+
+export interface PageDuration {
+  minutes: number;
+  seconds: number;
+}
+export interface SavePdf {
+  title: string;
+  pdf: string;
+  music: string;
+  pages: number;
+  seconds: number[];
+  pageDurations?: PageDuration[];
+}
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const { height } = useWindowSize();
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const [totalPage, setTotalPage] = useState<number>(1);
+  const [pageNumber, setPageNumber] = useState<number>(1);
+
+  const [pageDurations, setPageDurations] = useState<PageDuration[]>([]);
+
+  // console.log(`pageDurations :`, pageDurations);
+  const [secondsArray, setSecondsArray] = useState<number[]>([]);
+  const [currentPdf, setCurrentPdf] = useState<string | undefined>(undefined);
+  const [currentMusic, setCurrentMusic] = useState<string | undefined>(
+    undefined
+  );
+
+  const [currentSecond, setCurrentSecond] = useState<number>(0);
+
+  const onNextPage = () => {
+    setPageNumber((prev) => Math.min(prev + 1, totalPage));
+  };
+
+  const onPrevPage = () => {
+    setPageNumber((prev) => Math.max(prev - 1, 1));
+  };
+
+  function onPdfLoadSuccess({ numPages }: { numPages: number }): void {
+    setTotalPage(numPages);
+
+    //TODO 이미 불러온게있으면 무시하여 secondsArray를 유지해야함
+    // if (currentPdf ) return;
+    setPageDurations(() => {
+      const arr = Array.from({ length: numPages }, () => ({
+        minutes: 0,
+        seconds: 0,
+      }));
+      return arr;
+    });
+  }
+
+  // currentSecond가 바뀔 때마다 seconds 배열을 통해 적절한 페이지로 이동
+  useEffect(() => {
+    const index = secondsArray.findIndex((time) => currentSecond < time);
+
+    // 구간을 찾았다면 index+1 페이지, 못 찾으면 마지막 페이지
+    if (index !== -1) {
+      setPageNumber(index + 1);
+    }
+  }, [currentSecond]);
+
+  useEffect(() => {
+    // pageDurations을 순회하면서 minutes는 초로, seconds는 초로 변환 후 합산하여 순서대로 secondsArray에 저장하기
+    const newSecondsArray = pageDurations.map((duration) => {
+      let seconds = 0;
+      seconds += duration.minutes * 60;
+      seconds += duration.seconds;
+      return seconds;
+    });
+
+    setSecondsArray(newSecondsArray);
+  }, [pageDurations]);
+
+  const handleMusicProgress = ({
+    playedSeconds,
+  }: {
+    playedSeconds: number;
+  }) => {
+    // console.log(`playedSeconds :`, playedSeconds);
+    setCurrentSecond(playedSeconds); // 초 단위로 반올림
+  };
+
+  const handleSave = () => {
+    const title = prompt("저장할 악보명을 입력해주세요.");
+
+    const saveData = {
+      title: title,
+      pdf: currentPdf,
+      music: currentMusic,
+      pages: totalPage,
+      seconds: secondsArray,
+      pageDurations: pageDurations,
+    };
+
+    const prevSavePdfs = localStorage.getItem(SAVE_PDFS);
+    if (prevSavePdfs) {
+      const prevSavePdfsArray = JSON.parse(prevSavePdfs);
+      prevSavePdfsArray.push(saveData);
+      localStorage.setItem(SAVE_PDFS, JSON.stringify(prevSavePdfsArray));
+    } else {
+      localStorage.setItem(SAVE_PDFS, JSON.stringify([saveData]));
+    }
+  };
+
+  const handleLoadSavePdf = (pdf: SavePdf) => {
+    setTotalPage(pdf.pages);
+    setSecondsArray(pdf.seconds);
+    setCurrentMusic(pdf.music);
+    setCurrentPdf(pdf.pdf);
+    setPageDurations(pdf.pageDurations || []);
+  };
+
+  const handlePdfFileChange = (e: ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64String = reader.result as string;
+
+      // 현재 PDF도 바꿔서 바로 보이게
+      setCurrentPdf(base64String);
+    };
+
+    // 파일을 Base64로 읽음
+    reader.readAsDataURL(file);
+  };
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [fullscreen, setFullscreen] = useState<boolean>(false);
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    containerRef.current.requestFullscreen?.();
+    setFullscreen(true);
+  };
+
+  useEffect(() => {
+    //F키 누르면 전체화면으로
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // 스페이스바(code: "Space") 감지
+
+      console.log(`e.code :`, e.code);
+      if (e.code === "Escape") {
+        e.preventDefault();
+        if (fullscreen) {
+          setFullscreen(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  return (
+    <div className="flex">
+      <div className="flex">
+        <div ref={containerRef}>
+          {currentPdf ? (
+            <Document file={currentPdf} onLoadSuccess={onPdfLoadSuccess}>
+              <Page pageNumber={pageNumber} height={height} />
+            </Document>
+          ) : (
+            <div className="border p-4">
+              <p>PDF 파일을 선택하기</p>
+              <input type="file" onChange={handlePdfFileChange} />
+            </div>
+          )}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+        <div>
+          <div className="flex gap-x-2">
+            <p>
+              Page {pageNumber} of {totalPage}
+            </p>
+            <button onClick={onPrevPage}>{`⬅️`}</button>
+            <button onClick={onNextPage}>{`➡️`}</button>
+          </div>
+
+          <PageDurations
+            pageDurations={pageDurations}
+            onChangeMinutes={(value, index) => {
+              setPageDurations((prev) => {
+                const arr = [...prev];
+                arr[index].minutes = Number(value);
+                return arr;
+              });
+            }}
+            onChangeSeconds={(value, index) => {
+              setPageDurations((prev) => {
+                const arr = [...prev];
+                arr[index].seconds = Number(value);
+                return arr;
+              });
+            }}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          {currentMusic ? (
+            <MusicPlayer
+              url={currentMusic}
+              handleProgressCallback={handleMusicProgress} // 음악 재생 위치 확인
+            />
+          ) : (
+            <div className="border p-4">
+              <p>음악을 선택해주세요</p>
+              <input
+                type="file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const base64String = reader.result as string;
+                    setCurrentMusic(base64String);
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </div>
+          )}
+
+          <button
+            onClick={handleSave}
+            className="w-full border p-3 hover:bg-gray-200"
+          >
+            저장하기
+          </button>
+          <SavePdfList handleSavePdf={handleLoadSavePdf} />
+          <Button onClick={toggleFullscreen}>전체화면</Button>
+        </div>
+      </div>
     </div>
   );
 }
