@@ -11,7 +11,6 @@ export const PageDurations = ({
 }) => {
   return (
     <>
-      <p>일반 재생</p>
       {pageDurations.map((pageDuration, i) => (
         <div key={i} className="mb-2 flex items-center gap-x-1">
           <input

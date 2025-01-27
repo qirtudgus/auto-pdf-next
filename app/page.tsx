@@ -15,6 +15,7 @@ import { PageDurations } from "./components/PageDurations";
 import { SavePdfList } from "./components/SavePdfList";
 import { useSession } from "next-auth/react";
 import { SavePdf, usePdfStore } from "./store/usePdfStore";
+import { v4 } from "uuid";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -115,12 +116,13 @@ export default function Home() {
       // const pdfUrl = await uploadFile(currentPdfFile, "sheet-music");
       // const mp3Url = await uploadFile(currentMusicFile, "music");
 
-      const saveData = {
+      const saveData: SavePdf = {
+        id: v4(),
         title: title,
         // pdf: pdfUrl,
         // music: mp3Url,
         pages: totalPage,
-        seconds: secondsArray,
+        // seconds: secondsArray,
         pageDurations: pageDurations,
       };
 
@@ -219,8 +221,14 @@ export default function Home() {
               <Page pageNumber={pageNumber} height={height} />
             </Document>
           ) : (
-            <div className="border p-4">
-              <p>PDF 파일을 선택하기</p>
+            <div
+              className="border p-4 flex items-center flex-col justify-center "
+              style={{
+                width: height / 1.414, // A4 비율로 width 설정
+                height: height,
+              }}
+            >
+              <p className="text-3xl font-bold">PDF 파일을 선택해주세요!</p>
               <input
                 type="file"
                 accept="application/pdf"

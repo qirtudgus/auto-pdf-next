@@ -8,6 +8,7 @@ export interface PageDuration {
   seconds: number;
 }
 export interface SavePdf {
+  id: string;
   title: string;
   pages: number;
   pageDurations: PageDuration[];
@@ -63,7 +64,7 @@ export const usePdfStore = create<PdfStore>((set) => ({
   updatePdf: (pdf) => {
     set((state) => {
       const newSavePdfs = state.savePdfs.map((item) =>
-        item.title === pdf.title ? pdf : item
+        item.id === pdf.id ? pdf : item
       );
       localStorage.setItem(SAVE_PDFS, JSON.stringify(newSavePdfs));
       return { savePdfs: newSavePdfs };
