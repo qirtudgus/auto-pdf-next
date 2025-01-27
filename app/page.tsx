@@ -227,8 +227,7 @@ export default function Home() {
               className=" relative flex items-center flex-col justify-center "
               style={{
                 width: pdfHeight / 1.414, // A4 비율로 width 설정
-                height: height,
-                paddingTop: "48px",
+                height: pdfHeight,
               }}
             >
               <input
@@ -247,8 +246,8 @@ export default function Home() {
                 justify-center
               bg-gray-100
               hover:bg-gray-200
-              absolute inset-0
-              !bottom-0
+              absolute bottom-0 right-0
+              inset-0
               cursor-pointer"
               >
                 <p className="text-3xl font-bold group-hover:underline">
@@ -286,11 +285,10 @@ export default function Home() {
             }}
           />
           <div
-            className="h-[48px] z-10 fixed left-0 top-0 w-full bg-blue-400 hover:bg-blue-500
-            px-4
+            className="h-[48px] z-10 fixed left-0 bottom-0 w-full bg-gray-500 text-white hover:bg-gray-600
+            px-2
             flex items-center
             justify-between
-            
             "
           >
             {currentMusic ? (
