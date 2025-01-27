@@ -32,15 +32,19 @@ export const SavePdfList = ({
 
   return (
     <>
+      <p className="text-lg font-bold text-gray-600 mt-4">저장 목록</p>
       <div className="">
         {savePdfs.map((item, index) => {
           return (
             <div
-              className="flex w-full justify-between border p-2"
+              className="flex w-full justify-between border p-2 hover:bg-gray-100 cursor-pointer"
               onClick={() => handleSavePdf(item)}
-              key={index}
+              key={item.id}
             >
-              <span>{item.title}</span>
+              <div>
+                <span className="mr-1">{index + 1}.</span>
+                <span>{item.title}</span>
+              </div>
               <div className="flex gap-x-2">
                 <button
                   onClick={(e) => {
