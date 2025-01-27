@@ -52,9 +52,9 @@ export const usePdfStore = create<PdfStore>((set) => ({
   },
 
   // PDF 삭제 + 로컬 스토리지 동기화
-  removePdf: (title) => {
+  removePdf: (id) => {
     set((state) => {
-      const newSavePdfs = state.savePdfs.filter((item) => item.title !== title);
+      const newSavePdfs = state.savePdfs.filter((item) => item.id !== id);
       localStorage.setItem(SAVE_PDFS, JSON.stringify(newSavePdfs));
       return { savePdfs: newSavePdfs };
     });

@@ -17,7 +17,7 @@ export const SavePdfList = ({
 
   const handlePdfDelete = (pdf: SavePdf) => {
     if (confirm("정말 삭제하시겠습니까?")) {
-      removePdf(pdf.title); // Zustand 스토어에서 삭제 + 로컬 스토리지 동기화
+      removePdf(pdf.id); // Zustand 스토어에서 삭제 + 로컬 스토리지 동기화
     }
   };
 
@@ -55,9 +55,7 @@ export const SavePdfList = ({
                   onClick={(e) => {
                     e.stopPropagation();
 
-                    if (confirm("정말 삭제하시겠습니까?")) {
-                      handlePdfDelete(item);
-                    }
+                    handlePdfDelete(item);
                   }}
                 >
                   삭제

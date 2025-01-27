@@ -1,10 +1,10 @@
-import { SettingFilled } from '@ant-design/icons';
-import { CheckboxChangeEvent, Popover } from 'antd';
-import { useEffect, useRef, useState } from 'react';
-import ReactPlayer from 'react-player';
-import { SourceProps } from 'react-player/base';
-import { LoopDuration } from './LoopDuration';
-import { PlaybackRateController } from './PlaybackRateController';
+import { SettingFilled } from "@ant-design/icons";
+import { CheckboxChangeEvent, Popover } from "antd";
+import { useEffect, useRef, useState } from "react";
+import ReactPlayer from "react-player";
+import { SourceProps } from "react-player/base";
+import { LoopDuration } from "./LoopDuration";
+import { PlaybackRateController } from "./PlaybackRateController";
 
 export const MusicPlayer = ({
   url,
@@ -33,23 +33,23 @@ export const MusicPlayer = ({
     handleProgressCallback(state); // 부모 컴포넌트로 현재 재생 위치 전달
 
     if (loop && state.playedSeconds >= end) {
-      playerRef.current?.seekTo(start, 'seconds'); // 시작 지점으로 이동
+      playerRef.current?.seekTo(start, "seconds"); // 시작 지점으로 이동
     }
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // 스페이스바(code: "Space") 감지
-      if (e.code === 'Space') {
+      if (e.code === "Space") {
         e.preventDefault();
         // 브라우저에서 스페이스바 누를 때 스크롤이 생길 수 있으므로 방지
         setPlaying((prev) => !prev);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
@@ -67,7 +67,7 @@ export const MusicPlayer = ({
       const duration = playerRef.current?.getDuration() ?? 0;
 
       if (start >= end) {
-        alert('시작 지점이 종료 지점보다 클 수 없습니다.');
+        alert("시작 지점이 종료 지점보다 클 수 없습니다.");
         return;
       }
 
@@ -76,7 +76,7 @@ export const MusicPlayer = ({
         return;
       }
 
-      playerRef.current?.seekTo(start, 'seconds'); // 시작 지점으로 이동
+      playerRef.current?.seekTo(start, "seconds"); // 시작 지점으로 이동
       setStart(start);
       setEnd(end);
       setPlaying(true);
@@ -88,7 +88,7 @@ export const MusicPlayer = ({
   };
 
   return (
-    <div className="">
+    <div className="flex gap-x-2  w-screen">
       <ReactPlayer
         ref={playerRef}
         url={url}
@@ -97,20 +97,21 @@ export const MusicPlayer = ({
         controls={true}
         onProgress={handleProgress} // 현재 위치 추적
         loop={false} // ReactPlayer의 기본 루프는 비활성화
-        height={30}
+        height={32}
+        width={"100%"}
         progressInterval={50}
         config={{
           file: {
             attributes: {
               controls: true,
-              controlsList: 'nofullscreen nodownload noremoteplayback noplaybackrate',
-              className: 'w-full',
+              controlsList:
+                "nofullscreen nodownload noremoteplayback noplaybackrate",
             },
           },
         }}
       />
 
-      {/* <Popover
+      <Popover
         title="설정"
         trigger="click"
         open={settingsPopoverOpen}
@@ -138,8 +139,8 @@ export const MusicPlayer = ({
         }
       >
         <SettingFilled className="text-[24px] text-gray-700" />
-      </Popover> */}
-      <PlaybackRateController
+      </Popover>
+      {/* <PlaybackRateController
         playbackRate={playbackRate}
         handlePlaybackRate={handlePlaybackRate}
       />
@@ -155,7 +156,7 @@ export const MusicPlayer = ({
         setEndMinute={setEndMinute}
         setEndSecond={setEndSecond}
         handleLoop={handleLoop}
-      />
+      /> */}
     </div>
   );
 };

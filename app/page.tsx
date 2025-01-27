@@ -14,7 +14,7 @@ import { MusicPlayer } from "./components/MusicPlayer";
 import { PageDurations } from "./components/PageDurations";
 import { SavePdfList } from "./components/SavePdfList";
 import { useSession } from "next-auth/react";
-import { SavePdf, usePdfStore } from "./store/usePdfStore";
+import { PageDuration, SavePdf, usePdfStore } from "./store/usePdfStore";
 import { v4 } from "uuid";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -212,6 +212,8 @@ export default function Home() {
     }
   };
 
+  const pdfHeight = height - 48;
+
   return (
     <div className="flex">
       <div className="flex">
@@ -222,23 +224,41 @@ export default function Home() {
             </Document>
           ) : (
             <div
-              className="border p-4 flex items-center flex-col justify-center "
+              className=" relative flex items-center flex-col justify-center "
               style={{
-                width: height / 1.414, // A4 비율로 width 설정
-                height: height,
+                width: pdfHeight / 1.414, // A4 비율로 width 설정
+                height: pdfHeight,
               }}
             >
-              <p className="text-3xl font-bold">PDF 파일을 선택해주세요!</p>
               <input
+                id="pdf-select"
                 type="file"
                 accept="application/pdf"
                 onChange={handlePdfFileChange}
               />
+
+              <label
+                htmlFor="pdf-select"
+                className="
+                group
+                flex
+                items-center
+                justify-center
+              bg-gray-100
+              hover:bg-gray-200
+              absolute bottom-0 right-0
+              inset-0
+              cursor-pointer"
+              >
+                <p className="text-3xl font-bold group-hover:underline">
+                  이곳을 눌러 PDF를 선택해주세요!
+                </p>
+              </label>
             </div>
           )}
         </div>
         <div>
-          {session?.user?.name && <p>{session?.user?.name}님 안녕하세요</p>}
+          {session?.user?.name && <p>{session?.user?.name}</p>}
           <div className="flex gap-x-2">
             <p>
               Page {pageNumber} of {totalPage}
@@ -264,32 +284,48 @@ export default function Home() {
               });
             }}
           />
-          {currentMusic ? (
-            <MusicPlayer
-              url={currentMusic}
-              handleProgressCallback={handleMusicProgress} // 음악 재생 위치 확인
-            />
-          ) : (
-            <div className="border p-4">
-              <p>음악을 선택해주세요</p>
-              <input
-                type="file"
-                accept="audio/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const base64String = reader.result as string;
-                    setCurrentMusic(base64String);
-                    setCurrentMusicFile(file);
-                  };
-                  reader.readAsDataURL(file);
-                }}
+          <div
+            className="border h-[48px] z-10 fixed left-0 bottom-0 w-full bg-blue-400 hover:bg-blue-500
+            px-4
+            flex items-center
+            justify-between
+            
+            "
+          >
+            {currentMusic ? (
+              <MusicPlayer
+                url={currentMusic}
+                handleProgressCallback={handleMusicProgress} // 음악 재생 위치 확인
               />
-            </div>
-          )}
+            ) : (
+              <div className="">
+                <input
+                  id="music-select"
+                  type="file"
+                  accept="audio/*"
+                  className="fixed left-[9999px]"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const base64String = reader.result as string;
+                      setCurrentMusic(base64String);
+                      setCurrentMusicFile(file);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+                <label
+                  htmlFor="music-select"
+                  className="w-full h-full cursor-pointer absolute inset-0 flex items-center justify-center"
+                >
+                  <p className="text-xl font-bold">음악을 선택해주세요!</p>
+                </label>
+              </div>
+            )}
+          </div>
 
           <button
             onClick={handleSave}
