@@ -230,7 +230,6 @@ export default function Home() {
 
   return (
     <div className="flex">
-      {session?.user?.name && <p>{session?.user?.name}님 안녕하세요</p>}
       <div className="flex">
         <div ref={containerRef}>
           {currentPdf ? (
@@ -240,11 +239,16 @@ export default function Home() {
           ) : (
             <div className="border p-4">
               <p>PDF 파일을 선택하기</p>
-              <input type="file" onChange={handlePdfFileChange} />
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={handlePdfFileChange}
+              />
             </div>
           )}
         </div>
         <div>
+          {session?.user?.name && <p>{session?.user?.name}님 안녕하세요</p>}
           <div className="flex gap-x-2">
             <p>
               Page {pageNumber} of {totalPage}
@@ -280,6 +284,7 @@ export default function Home() {
               <p>음악을 선택해주세요</p>
               <input
                 type="file"
+                accept="audio/*"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
@@ -307,7 +312,7 @@ export default function Home() {
         </div>
       </div>
 
-      <input
+      {/* <input
         type="file"
         accept="audio/*"
         onChange={async (e) => {
@@ -324,7 +329,7 @@ export default function Home() {
           if (!file) return;
           await uploadFile(file, "sheet-music");
         }}
-      />
+      /> */}
     </div>
   );
 }
