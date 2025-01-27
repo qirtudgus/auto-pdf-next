@@ -1,58 +1,115 @@
-import { useEffect, useState } from "react";
-import { SAVE_PDFS, SavePdf } from "@/app/page";
+import { useState } from "react";
+import { SavePdf, usePdfStore } from "../store/usePdfStore";
+import { Modal } from "antd";
+import { PageDurations } from "./PageDurations";
+import { useMessageStore } from "../store/useMessageStore";
 
 export const SavePdfList = ({
   handleSavePdf,
 }: {
   handleSavePdf: (pdf: SavePdf) => void;
 }) => {
-  const [savePdfs, setSavePdfs] = useState<SavePdf[]>([]);
+  const { savePdfs, removePdf, updatePdf } = usePdfStore();
 
-  useEffect(() => {
-    const savePdfs = localStorage.getItem(SAVE_PDFS);
-    if (savePdfs) {
-      const savePdfsArray = JSON.parse(savePdfs);
-      setSavePdfs(savePdfsArray);
-    }
-  }, []);
+  const [updateModal, setUpdateModal] = useState<boolean>(false);
+  const [selectedPdf, setSelectedPdf] = useState<SavePdf | undefined>(
+    undefined
+  );
 
   const handlePdfDelete = (pdf: SavePdf) => {
-    const prevSavePdfs = localStorage.getItem(SAVE_PDFS);
-    if (prevSavePdfs) {
-      const prevSavePdfsArray = JSON.parse(prevSavePdfs);
-      const newSavePdfsArray = prevSavePdfsArray.filter(
-        (item: SavePdf) => item.title !== pdf.title
-      );
-      localStorage.setItem(SAVE_PDFS, JSON.stringify(newSavePdfsArray));
-      setSavePdfs(newSavePdfsArray);
+    if (confirm("정말 삭제하시겠습니까?")) {
+      removePdf(pdf.title); // Zustand 스토어에서 삭제 + 로컬 스토리지 동기화
     }
   };
 
+  const handlePdfUpdate = (pdf: SavePdf) => {
+    updatePdf(pdf); // Zustand 스토어에서 수정 + 로컬 스토리지 동기화
+  };
+
+  const handlePdfUpdateModal = (pdf: SavePdf) => {
+    setSelectedPdf(pdf);
+    setUpdateModal(true);
+  };
+
   return (
-    <div className="">
-      {savePdfs.map((item, index) => {
-        return (
-          <div
-            className="flex w-full justify-between border p-2"
-            onClick={() => handleSavePdf(item)}
-            key={index}
-          >
-            <span>{item.title}</span>
-
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-
-                if (confirm("정말 삭제하시겠습니까?")) {
-                  handlePdfDelete(item);
-                }
-              }}
+    <>
+      <div className="">
+        {savePdfs.map((item, index) => {
+          return (
+            <div
+              className="flex w-full justify-between border p-2"
+              onClick={() => handleSavePdf(item)}
+              key={index}
             >
-              삭제
-            </button>
-          </div>
-        );
-      })}
-    </div>
+              <span>{item.title}</span>
+              <div className="flex gap-x-2">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePdfUpdateModal(item);
+                  }}
+                >
+                  수정
+                </button>
+                <button
+                  className="text-red-500"
+                  onClick={(e) => {
+                    e.stopPropagation();
+
+                    if (confirm("정말 삭제하시겠습니까?")) {
+                      handlePdfDelete(item);
+                    }
+                  }}
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <Modal
+        title={`${selectedPdf?.title} 수정하기`}
+        centered
+        animation={false}
+        open={updateModal}
+        onOk={() => {
+          setUpdateModal(false);
+          handlePdfUpdate(selectedPdf as SavePdf);
+        }}
+        onCancel={() => setUpdateModal(false)}
+      >
+        <input
+          type="text"
+          value={selectedPdf?.title}
+          onChange={(e) => {
+            setSelectedPdf((prev) => {
+              if (!prev) return prev;
+              return { ...prev, title: e.target.value };
+            });
+          }}
+        />
+
+        <PageDurations
+          pageDurations={selectedPdf?.pageDurations ?? []}
+          onChangeMinutes={(value, index) => {
+            setSelectedPdf((prev) => {
+              if (!prev) return prev;
+              const arr = [...prev.pageDurations];
+              arr[index].minutes = Number(value);
+              return { ...prev, pageDurations: arr };
+            });
+          }}
+          onChangeSeconds={(value, index) => {
+            setSelectedPdf((prev) => {
+              if (!prev) return prev;
+              const arr = [...prev.pageDurations];
+              arr[index].seconds = Number(value);
+              return { ...prev, pageDurations: arr };
+            });
+          }}
+        />
+      </Modal>
+    </>
   );
 };

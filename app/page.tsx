@@ -14,6 +14,7 @@ import { MusicPlayer } from "./components/MusicPlayer";
 import { PageDurations } from "./components/PageDurations";
 import { SavePdfList } from "./components/SavePdfList";
 import { useSession } from "next-auth/react";
+import { SavePdf, usePdfStore } from "./store/usePdfStore";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -22,20 +23,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 export const SAVE_PDFS = "savePdfs";
 
-export interface PageDuration {
-  minutes: number;
-  seconds: number;
-}
-export interface SavePdf {
-  title: string;
-  pdf: string;
-  music: string;
-  pages: number;
-  seconds: number[];
-  pageDurations?: PageDuration[];
-}
-
 export default function Home() {
+  const { addPdf } = usePdfStore();
   const { data: session } = useSession();
 
   const { height } = useWindowSize();
@@ -123,26 +112,19 @@ export default function Home() {
       )
         return;
 
-      const pdfUrl = await uploadFile(currentPdfFile, "sheet-music");
-      const mp3Url = await uploadFile(currentMusicFile, "music");
+      // const pdfUrl = await uploadFile(currentPdfFile, "sheet-music");
+      // const mp3Url = await uploadFile(currentMusicFile, "music");
 
       const saveData = {
         title: title,
-        pdf: pdfUrl,
-        music: mp3Url,
+        // pdf: pdfUrl,
+        // music: mp3Url,
         pages: totalPage,
         seconds: secondsArray,
         pageDurations: pageDurations,
       };
 
-      const prevSavePdfs = localStorage.getItem(SAVE_PDFS);
-      if (prevSavePdfs) {
-        const prevSavePdfsArray = JSON.parse(prevSavePdfs);
-        prevSavePdfsArray.push(saveData);
-        localStorage.setItem(SAVE_PDFS, JSON.stringify(prevSavePdfsArray));
-      } else {
-        localStorage.setItem(SAVE_PDFS, JSON.stringify([saveData]));
-      }
+      addPdf(saveData);
     } catch (e) {
       console.log(`e :`, e);
     } finally {
@@ -153,9 +135,9 @@ export default function Home() {
 
   const handleLoadSavePdf = (pdf: SavePdf) => {
     setTotalPage(pdf.pages);
-    setSecondsArray(pdf.seconds);
-    setCurrentMusic(pdf.music);
-    setCurrentPdf(pdf.pdf);
+    // setSecondsArray(pdf.seconds);
+    // setCurrentMusic(pdf.music);
+    // setCurrentPdf(pdf.pdf);
     setPageDurations(pdf.pageDurations || []);
   };
 

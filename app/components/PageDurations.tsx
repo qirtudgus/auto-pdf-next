@@ -1,4 +1,4 @@
-import { PageDuration } from 'src/App';
+import { PageDuration } from "../store/usePdfStore";
 
 export const PageDurations = ({
   pageDurations,
