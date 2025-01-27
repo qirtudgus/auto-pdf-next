@@ -88,7 +88,7 @@ export const MusicPlayer = ({
   };
 
   return (
-    <div className="flex gap-x-2  w-screen">
+    <div className="flex justify-between  w-screen">
       <ReactPlayer
         ref={playerRef}
         url={url}
@@ -98,7 +98,7 @@ export const MusicPlayer = ({
         onProgress={handleProgress} // 현재 위치 추적
         loop={false} // ReactPlayer의 기본 루프는 비활성화
         height={32}
-        width={"100%"}
+        width={"80vw"}
         progressInterval={50}
         config={{
           file: {
@@ -138,7 +138,9 @@ export const MusicPlayer = ({
           </div>
         }
       >
-        <SettingFilled className="text-[24px] text-gray-700" />
+        <button className="p-1 hover:bg-gray-400 rounded-lg  flex items-center justify-center">
+          <SettingFilled className="text-[24px] text-white" />
+        </button>
       </Popover>
       {/* <PlaybackRateController
         playbackRate={playbackRate}

@@ -289,6 +289,7 @@ export default function Home() {
             px-2
             flex items-center
             justify-between
+            group
             "
           >
             {currentMusic ? (
@@ -318,7 +319,9 @@ export default function Home() {
                 />
                 <label
                   htmlFor="music-select"
-                  className="w-full h-full cursor-pointer absolute inset-0 flex items-center justify-center"
+                  className="
+                  group-hover:underline
+                  w-full h-full cursor-pointer absolute inset-0 flex items-center justify-center"
                 >
                   <p className="text-xl font-bold">음악을 선택해주세요!</p>
                 </label>
