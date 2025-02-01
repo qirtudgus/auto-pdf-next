@@ -9,13 +9,14 @@ import { useWindowSize } from "react-use";
 import { Page, pdfjs, Document } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
-import { Button } from "antd";
+import { Button, Popover, Slider } from "antd";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { PageDurations } from "./components/PageDurations";
 import { SavePdfList } from "./components/SavePdfList";
 import { useSession } from "next-auth/react";
 import { PageDuration, SavePdf, usePdfStore } from "./store/usePdfStore";
 import { v4 } from "uuid";
+import { SettingFilled } from "@ant-design/icons";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -212,15 +213,41 @@ export default function Home() {
     }
   };
 
-  const pdfHeight = height - 48;
+  const [pdfHeight, setPdfHeight] = useState(() => {
+    return height - 48;
+  });
+
+  const [widthPopoverOpen, setWidthPopoverOpen] = useState(false);
 
   return (
     <div className="flex">
+      <Popover
+        title="사이즈"
+        trigger="click"
+        open={widthPopoverOpen}
+        onOpenChange={(open) => setWidthPopoverOpen(open)}
+        content={
+          <div>
+            <Slider
+              min={100}
+              max={9000}
+              step={1}
+              defaultValue={pdfHeight}
+              onChange={(value) => setPdfHeight(value)}
+            />
+          </div>
+        }
+      >
+        <button className="fixed z-20 top-4 left-4 p-1 hover:bg-gray-400 bg-black rounded-lg  flex items-center justify-center">
+          <SettingFilled className="text-[24px] text-white" />
+        </button>
+      </Popover>
+
       <div className="flex">
         <div ref={containerRef}>
           {currentPdf ? (
             <Document file={currentPdf} onLoadSuccess={onPdfLoadSuccess}>
-              <Page pageNumber={pageNumber} height={height} />
+              <Page pageNumber={pageNumber} height={pdfHeight} />
             </Document>
           ) : (
             <div
