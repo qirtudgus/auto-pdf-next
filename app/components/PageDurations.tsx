@@ -1,4 +1,4 @@
-import { PageDuration } from "../store/usePdfStore";
+import { PageDuration } from "../@interface/sheet-music.interface";
 
 export const PageDurations = ({
   pageDurations,
