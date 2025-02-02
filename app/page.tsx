@@ -274,8 +274,8 @@ export default function Home() {
           </div>
         }
       >
-        <button className="fixed z-20 top-4 left-4 p-1 hover:bg-gray-400 bg-black rounded-lg  flex items-center justify-center">
-          <SettingFilled className="text-[24px] text-white" />
+        <button className="fixed z-20 top-4 left-4 p-1 bg-black hover:bg-gray-400  rounded-lg  flex items-center justify-center">
+          <SettingFilled className="text-[24px] !text-white" />
         </button>
       </Popover>
 
