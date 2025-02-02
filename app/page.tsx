@@ -1,9 +1,5 @@
 "use client";
 
-// import Image from "next/image";
-// import nekoPdf from "../public/neko.pdf";
-// import nekoMusic from "@/assets/neko.mp3";
-
 import { useState, useEffect, ChangeEvent, useRef } from "react";
 import { useWindowSize } from "react-use";
 import { Page, pdfjs, Document } from "react-pdf";
@@ -12,11 +8,11 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { Button, Popover, Slider } from "antd";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { PageDurations } from "./components/PageDurations";
-import { SavePdfList } from "./components/SavePdfList";
+import { SheetMusicList } from "./components/SavePdfList";
 import { useSession } from "next-auth/react";
-import { PageDuration, SavePdf, usePdfStore } from "./store/usePdfStore";
-import { v4 } from "uuid";
 import { SettingFilled } from "@ant-design/icons";
+import { PageDuration, SheetMusic } from "./@interface/sheet-music.interface";
+import { AssetKind } from "./@interface/asset.interface";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -26,7 +22,6 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 export const SAVE_PDFS = "savePdfs";
 
 export default function Home() {
-  const { addPdf } = usePdfStore();
   const { data: session } = useSession();
 
   const { height } = useWindowSize();
@@ -36,7 +31,6 @@ export default function Home() {
 
   const [pageDurations, setPageDurations] = useState<PageDuration[]>([]);
 
-  // console.log(`pageDurations :`, pageDurations);
   const [secondsArray, setSecondsArray] = useState<number[]>([]);
   const [currentPdf, setCurrentPdf] = useState<string | undefined>(undefined);
   const [currentPdfFile, setCurrentPdfFile] = useState<File | undefined>(
@@ -63,7 +57,7 @@ export default function Home() {
     setTotalPage(numPages);
 
     //TODO 이미 불러온게있으면 무시하여 secondsArray를 유지해야함
-    // if (currentPdf ) return;
+    // if (currentPdf) return;
     setPageDurations(() => {
       const arr = Array.from({ length: numPages }, () => ({
         minutes: 0,
@@ -104,6 +98,11 @@ export default function Home() {
   };
 
   const handleSave = async () => {
+    if (!session) {
+      alert("로그인이 필요합니다.");
+      return;
+    }
+
     const title = prompt("저장할 악보명을 입력해주세요.");
 
     try {
@@ -114,20 +113,42 @@ export default function Home() {
       )
         return;
 
-      // const pdfUrl = await uploadFile(currentPdfFile, "sheet-music");
-      // const mp3Url = await uploadFile(currentMusicFile, "music");
+      const pdfUrlWithAsset = await uploadFile(currentPdfFile, "sheet-music");
+      const mp3UrlWithAsset = await uploadFile(currentMusicFile, "music");
 
-      const saveData: SavePdf = {
-        id: v4(),
+      const dto = {
+        user: session?.user?.id,
         title: title,
-        // pdf: pdfUrl,
-        // music: mp3Url,
-        pages: totalPage,
-        // seconds: secondsArray,
+        musicAsset: mp3UrlWithAsset?.asset,
+        sheetMusicAsset: pdfUrlWithAsset?.asset,
+        musicKey: mp3UrlWithAsset?.objectUrl,
+        sheetMusicKey: pdfUrlWithAsset?.objectUrl,
+        totalPage: totalPage,
         pageDurations: pageDurations,
       };
 
-      addPdf(saveData);
+      const res = await fetch("/api/sheet-music", {
+        method: "POST",
+        body: JSON.stringify(dto),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const data = await res.json();
+      console.log(`save data :`, data);
+
+      // const saveData: SavePdf = {
+      //   id: v4(),
+      //   title: title,
+      //   // pdf: pdfUrl,
+      //   // music: mp3Url,
+      //   pages: totalPage,
+      //   // seconds: secondsArray,
+      //   pageDurations: pageDurations,
+      // };
+
+      // addPdf(saveData);
     } catch (e) {
       console.log(`e :`, e);
     } finally {
@@ -136,11 +157,13 @@ export default function Home() {
     }
   };
 
-  const handleLoadSavePdf = (pdf: SavePdf) => {
+  const handleLoadSavePdf = (pdf: SheetMusic) => {
+    console.log(`pdf :`, pdf);
+
     setTotalPage(pdf.pages);
     // setSecondsArray(pdf.seconds);
-    // setCurrentMusic(pdf.music);
-    // setCurrentPdf(pdf.pdf);
+    setCurrentMusic(pdf.musicKey);
+    setCurrentPdf(pdf.sheetMusicKey);
     setPageDurations(pdf.pageDurations || []);
   };
 
@@ -194,7 +217,6 @@ export default function Home() {
     );
     const { presignedUrl, objectUrl } = await res.json();
 
-    console.log(`presignedUrl :`, presignedUrl);
     try {
       await fetch(presignedUrl, {
         method: "PUT",
@@ -205,9 +227,23 @@ export default function Home() {
         },
       });
 
-      console.log("File uploaded successfully!");
+      const assetRes = await fetch(`api/asset`, {
+        method: "POST",
+        body: JSON.stringify({
+          userId: session?.user?.id,
+          kind: type === "music" ? AssetKind.Music : AssetKind.SheetMusic,
+          key: objectUrl,
+          name: file.name,
+          type: file.type,
+        }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
-      return objectUrl;
+      const asset = await assetRes.json();
+
+      return { objectUrl, asset };
     } catch (e) {
       console.log(`e :`, e);
     }
@@ -362,7 +398,7 @@ export default function Home() {
           >
             저장하기
           </button>
-          <SavePdfList handleSavePdf={handleLoadSavePdf} />
+          <SheetMusicList handleSavePdf={handleLoadSavePdf} />
           <Button onClick={toggleFullscreen}>전체화면</Button>
         </div>
       </div>

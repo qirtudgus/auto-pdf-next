@@ -1,31 +1,43 @@
 import { useState } from "react";
-import { SavePdf, usePdfStore } from "../store/usePdfStore";
 import { Modal } from "antd";
 import { PageDurations } from "./PageDurations";
+import { usePdf } from "../@hooks/usePdf";
+import { useSession } from "next-auth/react";
+import { SheetMusic } from "../@interface/sheet-music.interface";
 
-export const SavePdfList = ({
+export const SheetMusicList = ({
   handleSavePdf,
 }: {
-  handleSavePdf: (pdf: SavePdf) => void;
+  handleSavePdf: (pdf: SheetMusic) => void;
 }) => {
-  const { savePdfs, removePdf, updatePdf } = usePdfStore();
+  const { data } = useSession();
+
+  const { data: pdf } = usePdf(data?.user?.id as string);
 
   const [updateModal, setUpdateModal] = useState<boolean>(false);
-  const [selectedPdf, setSelectedPdf] = useState<SavePdf | undefined>(
+  const [selectedPdf, setSelectedPdf] = useState<SheetMusic | undefined>(
     undefined
   );
 
-  const handlePdfDelete = (pdf: SavePdf) => {
+  const handlePdfDelete = async (pdf: SheetMusic) => {
     if (confirm("정말 삭제하시겠습니까?")) {
-      removePdf(pdf.id); // Zustand 스토어에서 삭제 + 로컬 스토리지 동기화
+      await fetch(`/api/sheet-music/${pdf.id}`, {
+        method: "DELETE",
+      });
     }
   };
 
-  const handlePdfUpdate = (pdf: SavePdf) => {
-    updatePdf(pdf); // Zustand 스토어에서 수정 + 로컬 스토리지 동기화
+  const handlePdfUpdate = async (pdf: SheetMusic) => {
+    await fetch("/api/sheet-music", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(pdf),
+    });
   };
 
-  const handlePdfUpdateModal = (pdf: SavePdf) => {
+  const handlePdfUpdateModal = (pdf: SheetMusic) => {
     setSelectedPdf(pdf);
     setUpdateModal(true);
   };
@@ -34,7 +46,7 @@ export const SavePdfList = ({
     <>
       <p className="text-lg font-bold text-gray-600 mt-4">저장 목록</p>
       <div className="">
-        {savePdfs.map((item, index) => {
+        {pdf?.map((item, index) => {
           return (
             <div
               className="flex w-full justify-between border p-2 hover:bg-gray-100 cursor-pointer"
@@ -76,7 +88,7 @@ export const SavePdfList = ({
         open={updateModal}
         onOk={() => {
           setUpdateModal(false);
-          handlePdfUpdate(selectedPdf as SavePdf);
+          handlePdfUpdate(selectedPdf as SheetMusic);
         }}
         onCancel={() => setUpdateModal(false)}
       >

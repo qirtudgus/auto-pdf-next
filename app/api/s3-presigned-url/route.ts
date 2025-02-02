@@ -27,7 +27,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const objectKey = `${email}/${type}/` + file;
+  const uniqueId = globalThis.crypto.randomUUID();
+
+  // const objectKey = `${email}/${type}/` + file;
+  const objectKey = `${type}/${Date.now()}_${uniqueId}`;
 
   try {
     // Presigned URL 생성
@@ -40,7 +43,7 @@ export async function GET(request: NextRequest) {
 
     const objectUrl = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.S3_REGION}.amazonaws.com/${objectKey}`;
 
-    return NextResponse.json({ presignedUrl: url, objectUrl });
+    return NextResponse.json({ presignedUrl: url, objectUrl, objectKey, file });
   } catch (error) {
     console.error("Error generating presigned URL:", error);
     return NextResponse.json(
