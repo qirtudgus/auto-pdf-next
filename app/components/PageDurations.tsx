@@ -1,4 +1,5 @@
 import { PageDuration } from "../@interface/sheet-music.interface";
+import { NumericFormat } from "react-number-format";
 
 export const PageDurations = ({
   pageDurations,
@@ -11,32 +12,27 @@ export const PageDurations = ({
 }) => {
   return (
     <>
-      {pageDurations.map((pageDuration, i) => {
-        return (
-          <div key={i} className="mb-2 flex items-center gap-x-1">
-            <input
-              className="w-10 border"
-              type="number"
-              value={pageDuration.minutes}
-              onChange={(e) => onChangeMinutes(e.target.value, i)}
-            />
-            분
-            <input
-              className="w-10 border"
-              type="number"
-              value={pageDuration.seconds}
-              onChange={(e) => onChangeSeconds(e.target.value, i)}
-            />
-            초까지
-            <p>
-              <span className="text-[18px] font-bold text-blue-500">
-                {i + 1}
-              </span>
-              페이지
-            </p>
-          </div>
-        );
-      })}
+      {pageDurations.map((pageDuration, i) => (
+        <div key={i} className="mb-2 flex items-center gap-x-1">
+          <p>{i + 1}페이지</p>
+          <NumericFormat
+            className="w-10 border border-gray-300"
+            value={pageDuration.minutes}
+            onValueChange={({ value }) => onChangeMinutes(value, i)}
+            allowNegative={false}
+            thousandSeparator={false}
+          />
+          분
+          <NumericFormat
+            className="w-10 border border-gray-300"
+            value={pageDuration.seconds}
+            onValueChange={({ value }) => onChangeSeconds(value, i)}
+            allowNegative={false}
+            thousandSeparator={false}
+          />
+          초
+        </div>
+      ))}
     </>
   );
 };
