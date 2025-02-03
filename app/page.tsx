@@ -58,13 +58,14 @@ export default function Home() {
 
     //TODO 이미 불러온게있으면 무시하여 secondsArray를 유지해야함
     // if (currentPdf) return;
-    setPageDurations(() => {
-      const arr = Array.from({ length: numPages }, () => ({
-        minutes: 0,
-        seconds: 0,
-      }));
-      return arr;
-    });
+    //!TODO 디비에서 불러오면 듀레이션이 다시 0으로 초기화되는 버그가 있음
+    // setPageDurations(() => {
+    //   const arr = Array.from({ length: numPages }, () => ({
+    //     minutes: 0,
+    //     seconds: 0,
+    //   }));
+    //   return arr;
+    // });
   }
 
   // currentSecond가 바뀔 때마다 seconds 배열을 통해 적절한 페이지로 이동
@@ -394,7 +395,7 @@ export default function Home() {
 
           <button
             onClick={handleSave}
-            className="w-full border p-3 hover:bg-gray-200"
+            className=" w-full border p-3 hover:bg-gray-200"
           >
             저장하기
           </button>
